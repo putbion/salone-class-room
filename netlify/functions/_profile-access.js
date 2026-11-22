@@ -25,9 +25,9 @@ function profileAccess(profile, settings = {}, now = Date.now()) {
   }
 
   const trial = isRegistrationTrial(profile);
-  const individual = profile.free_access_source === 'individual';
+  const individual = profile.free_access_source === 'individual' || (!profile.free_access_source && Boolean(profile.free_access_end) && !trial);
   const trialEnd = Date.parse(profile.created_at) + TRIAL_MS;
-  const freeEnd = trial ? Math.min(Date.parse(profile.free_access_end), trialEnd) : Date.parse(profile.free_access_end);
+  const freeEnd = trial ? Math.min(Number.isFinite(Date.parse(profile.free_access_end)) ? Date.parse(profile.free_access_end) : trialEnd, trialEnd) : Date.parse(profile.free_access_end);
   const freeStart = profile.free_access_start;
   if ((trial || individual) && freeEnd > now && (!freeStart || Date.parse(freeStart) <= now)) {
     return { allowed: true, reason: trial ? 'registration_trial' : 'admin_free_access', status: trial ? 'FREE TRIAL' : 'FREE ACCESS', free_until: new Date(freeEnd).toISOString() };
