@@ -218,6 +218,7 @@ th{background:#f6f9fc;color:#3b5267}
 </div>
 <div class="box">
 <h3>Prices by Category (Le)</h3>
+<button type="button" class="btn btn-primary" onclick="applyMonthlyPrice20()">Set all monthly prices to Le 20</button>
 <label>Primary School Pupil</label><input id="pricePrimary" min="0" type="number"/>
 <label>JSS Student</label><input id="priceJss" min="0" type="number"/>
 <label>SSS Student</label><input id="priceSss" min="0" type="number"/>
@@ -415,6 +416,14 @@ async function saveAnnouncement(){
  const message=document.getElementById('announcementMessage').value.trim(),active=document.getElementById('announcementActive').value==='true';
  if(!message){s.textContent='Please type the announcement first.';return}
  try{const id=(currentData?.announcement&&document.getElementById('announcementMessage').value.trim()===String(currentData.announcement.message||'').trim())?currentData.announcement.id:null;await adminPost({action:id?'update_announcement':'save_announcement',id,message,active});s.textContent=id?'Announcement updated.':'Announcement saved.';await refreshDashboard();const b=document.querySelector('#panel-announcements .btn-primary');if(b)b.textContent='Publish announcement'}catch(e){s.textContent=e.message}
+}
+async function applyMonthlyPrice20(){
+ if(!confirm('Set the monthly subscription to Le 20 for every category? Existing access dates will not change.'))return;
+ const st=document.getElementById('accessStatus');st.classList.add('show');
+ try{await adminPost({action:'set_monthly_price',amount:20});
+  for(const id of ['pricePrimary','priceJss','priceSss','priceTeacher','priceUniversity'])document.getElementById(id).value='20';
+  st.textContent='All monthly prices verified at Le 20.';
+ }catch(e){st.textContent=e.message;}
 }
 async function saveAccessSettings(){
  const st=document.getElementById('accessStatus');st.classList.add('show');

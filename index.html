@@ -4659,8 +4659,8 @@ resetInactivityTimer();
     <button class="modal-close" onclick="closePaymentModal()" type="button">×</button>
     <h2>Platform Usage Payment</h2>
     <p id="paymentIntro" style="font-weight:500">Thank you for supporting digital education in Sierra Leone through Salone Class Room.</p>
-    <p style="font-weight:500">Free access has ended. To continue learning, pay <strong id="paymentIntroAmount">Le 30</strong> via Orange Money (<strong id="paymentMoneyNumber">076385572</strong>).</p>
-    <p style="font-size:1.5rem;line-height:1.45"><span style="font-weight:600">Amount: </span><strong id="paymentAmount">Le 30</strong><br><span style="font-weight:600">Period: </span><strong>1 month</strong></p>
+    <p style="font-weight:500">Free access has ended. To continue learning, pay <strong id="paymentIntroAmount">Le 20</strong> via Orange Money (<strong id="paymentMoneyNumber">076385572</strong>).</p>
+    <p style="font-size:1.5rem;line-height:1.45"><span style="font-weight:600">Amount: </span><strong id="paymentAmount">Le 20</strong><br><span style="font-weight:600">Period: </span><strong>1 month</strong></p>
     <p style="font-weight:500">After payment, send your screenshot via WhatsApp to <strong>+23276385572</strong> for verification, <a href="https://wa.me/23276385572" target="_blank" rel="noopener noreferrer" style="color:#11783e;font-weight:700">or click here</a>.</p>
     <a class="btn platform-submit" href="https://wa.me/23276385572" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none;background:#11783e;color:#fff">Open WhatsApp</a>
   </div>
@@ -4877,7 +4877,8 @@ function openAccountModal(){if(!currentProfile)showAccountTab('login');accountMo
 function showAccountTab(which){registerPane.hidden=which!=='register';loginPane.hidden=which!=='login';registerTabBtn.classList.toggle('active',which==='register');loginTabBtn.classList.toggle('active',which==='login')}
 function renderAccount(){updatePersonalisedWelcomes();const signed=!!currentProfile;accountSignedOut.hidden=signed;accountSignedIn.hidden=!signed;if(signed){acctName.textContent=currentProfile.full_name;acctCategory.textContent=cat(currentProfile.category);acctAccess.textContent=currentAccess?.status||'Checking';acctExpiry.textContent=currentAccess?.paid_until?'Paid access until '+formatAccessTime(currentAccess.paid_until):currentAccess?.free_until?'Free access until '+formatAccessTime(currentAccess.free_until):currentAccess?.starts_at?'Access starts on '+formatAccessTime(currentAccess.starts_at):''}accountBtn.textContent=signed?'My Account':'Login';loadLearningProgress().catch(()=>{});if(typeof checkWelcomeBack==='function')checkWelcomeBack();setTimeout(()=>{if(typeof updateInstallAppUI==='function')updateInstallAppUI();if(typeof reportPwaInstall==='function')reportPwaInstall().catch(()=>{})},0)}
 function validContact(v){return v.includes('@')?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v):/^\+?[0-9\s()-]{7,20}$/.test(v)}
-async function submitPlatformRegistration(){['errFullName','errContact','errPassword','errCategory','errTown'].forEach(i=>document.getElementById(i).textContent='');const d={full_name:regFullName.value.trim(),contact:regContact.value.trim(),password:regPassword.value,category:regCategory.value,town:regTown.value.trim()};let ok=true;if(d.full_name.length<3){errFullName.textContent='Please type your full name.';flagRequired(regFullName,'Please type your full name.');ok=false}else if(!validContact(d.contact)){errContact.textContent='Type a valid phone number or email.';flagRequired(regContact,'Please type a valid phone number or email.');ok=false}else if(d.password.length<6){errPassword.textContent='Use at least 6 characters.';flagRequired(regPassword,'Please use at least 6 characters.');ok=false}else if(!d.category){errCategory.textContent='Please select your category.';flagRequired(regCategory,'Please select your category.');ok=false}else if(d.town.length<2){errTown.textContent='Please type your town or city.';flagRequired(regTown,'Please type your town or city.');ok=false}if(!ok)return;registrationStatus.textContent='Creating your account…';registrationStatus.classList.add('show');try{const j=await platformPost({action:'register',device_id:deviceId(),...d},45000);saveSession(j.session);currentProfile=j.profile;currentAccess=j.access;registrationStatus.textContent='Account created successfully.';renderAccount();setTimeout(()=>{closeAccountModal();updateInstallAppUI()},500)}catch(e){registrationStatus.textContent=e.message}}
+let registrationSubmitting=false;
+async function submitPlatformRegistration(){if(registrationSubmitting)return;['errFullName','errContact','errPassword','errCategory','errTown'].forEach(i=>document.getElementById(i).textContent='');const d={full_name:regFullName.value.trim(),contact:regContact.value.trim(),password:regPassword.value,category:regCategory.value,town:regTown.value.trim()};let ok=true;if(d.full_name.length<3){errFullName.textContent='Please type your full name.';flagRequired(regFullName,'Please type your full name.');ok=false}else if(!validContact(d.contact)){errContact.textContent='Type a valid phone number or email.';flagRequired(regContact,'Please type a valid phone number or email.');ok=false}else if(d.password.length<6){errPassword.textContent='Use at least 6 characters.';flagRequired(regPassword,'Please use at least 6 characters.');ok=false}else if(!d.category){errCategory.textContent='Please select your category.';flagRequired(regCategory,'Please select your category.');ok=false}else if(d.town.length<2){errTown.textContent='Please type your town or city.';flagRequired(regTown,'Please type your town or city.');ok=false}if(!ok)return;registrationSubmitting=true;registrationStatus.textContent='Creating your account…';registrationStatus.classList.add('show');try{const j=await platformPost({action:'register',device_id:deviceId(),...d},45000);saveSession(j.session);currentProfile=j.profile;currentAccess=j.access;registrationStatus.textContent='Account created successfully.';renderAccount();setTimeout(()=>{closeAccountModal();updateInstallAppUI()},500)}catch(e){registrationStatus.textContent=e.message}finally{registrationSubmitting=false}}
 // Support is offered after two incorrect-login responses; network errors are not counted.
 let failedLoginAttempts=0;
 const SALONE_SUPPORT_WHATSAPP='https://wa.me/23276385572?text='+encodeURIComponent('Hello Salone Class Room support. I already have an account but cannot log in. Please help me recover access.');
@@ -4898,7 +4899,9 @@ function showLoginHelp(){
   const close=document.createElement('button');close.type='button';close.textContent='Try logging in again';close.style.cssText='display:block;margin:14px auto 0;min-height:44px;padding:8px 16px;border:1px solid #b8c9dc;border-radius:10px;background:#fff;color:#17334d;font-weight:600';close.onclick=hideLoginHelp;
   card.append(heading,message,link,close);panel.append(card);document.body.append(panel);close.focus();
 }
+let loginSubmitting=false;
 async function submitLogin(){
+  if(loginSubmitting)return;loginSubmitting=true;
   loginStatus.textContent='Logging in…';loginStatus.classList.add('show');
   try{
     const j=await platformPost({action:'login',device_id:deviceId(),contact:loginContact.value.trim(),password:loginPassword.value},45000);
@@ -4914,11 +4917,11 @@ async function submitLogin(){
     }else{
       loginStatus.textContent=e.name==='AbortError'?'The connection timed out. Please check your internet and try again.':(e.message||'Unable to log in. Please try again.');
     }
-  }
+  }finally{loginSubmitting=false;}
 }
 async function logoutPlatform(){try{await fetch(PLATFORM_API,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({action:'logout'})})}catch{}clearSession();renderAccount();showAccountTab('login')}
 setInterval(()=>{if(!document.hidden)refreshPlatform()},12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlatform()});window.addEventListener('focus',()=>{if(!document.hidden)refreshPlatform()});window.addEventListener('online',refreshPlatform);
-function renderPaymentAmount(category){const amount=money(Number(platformConfig?.prices?.[category])||30);paymentMoneyNumber.textContent=String(platformConfig?.orange_money_number||'').trim()||'076385572';paymentIntroAmount.textContent=amount;paymentAmount.textContent=amount}function openPaymentModal(p){if(!p){openAccountModal();showAccountTab('login');return}renderPaymentAmount(p.category);paymentModal.classList.add('open');document.body.style.overflow='hidden'}function closePaymentModal(){paymentModal.classList.remove('open');document.body.style.overflow=''}
+function renderPaymentAmount(category){const amount=money(Number(platformConfig?.prices?.[category])||20);paymentMoneyNumber.textContent=String(platformConfig?.orange_money_number||'').trim()||'076385572';paymentIntroAmount.textContent=amount;paymentAmount.textContent=amount}function openPaymentModal(p){if(!p){openAccountModal();showAccountTab('login');return}renderPaymentAmount(p.category);paymentModal.classList.add('open');document.body.style.overflow='hidden'}function closePaymentModal(){paymentModal.classList.remove('open');document.body.style.overflow=''}
 let platformRefreshInFlight=false;
 async function refreshPlatform(){
  if(platformRefreshInFlight)return;
@@ -4934,7 +4937,7 @@ async function refreshPlatform(){
   platformConfig=d;
   // Do not discard a saved login just because a network/database read temporarily returned no profile.
   if(d.profile){currentProfile=d.profile;currentAccess=d.access||null;}
-  else {currentAccess=null;if(!token)currentProfile=null;}
+  else {currentAccess=null;currentProfile=null;}
   const accountState=JSON.stringify([currentProfile?.id,currentProfile?.full_name,currentProfile?.category,currentAccess]);
   if(window.__saloneLastAccountRender!==accountState){window.__saloneLastAccountRender=accountState;renderAccount();}
   const announcementBox=document.getElementById('platformAnnouncement'),announcementText=document.getElementById('platformAnnouncementText');
@@ -5111,23 +5114,38 @@ async function shareSaloneClassRoom(){
 }
 
 if('serviceWorker' in navigator){
-  const workers = navigator.serviceWorker;
-  window.addEventListener('load', () => {
-    workers.register('/sw.js', {updateViaCache:'none'}).then(reg => {
-      const checkForUpdate = () => {
-        if(navigator.onLine)reg.update().catch(()=>{});
-      };
-      window.addEventListener('online', checkForUpdate);
-      window.addEventListener('pageshow', checkForUpdate);
-      window.setInterval(() => {
-        if(!document.hidden)checkForUpdate();
-      }, 15000);
-      document.addEventListener('visibilitychange', () => {
-        if(!document.hidden)checkForUpdate();
-      });
-      checkForUpdate();
-    }).catch(()=>{});
+  const workers=navigator.serviceWorker;
+  const release='20261122-l1';
+  let registration, checking=false, reloading=false;
+  function checkForUpdate(){
+    if(!registration||!navigator.onLine||checking)return;
+    checking=true;
+    registration.update().catch(()=>{}).finally(()=>{checking=false});
+  }
+  workers.addEventListener('message',event=>{
+    if(event.source!==workers.controller||event.data?.type!=='SCR_RELEASE')return;
+    if(event.data.release!==release&&!reloading&&navigator.onLine){
+      reloading=true;location.reload();
+    }
   });
+  function checkRelease(){
+    checkForUpdate();
+    if(navigator.onLine)workers.controller?.postMessage({type:'SCR_CHECK_RELEASE'});
+  }
+  // Give the installing worker a chance to activate before the version check.
+  workers.addEventListener('controllerchange',()=>setTimeout(checkRelease,1000));
+  async function registerWorker(){
+    try{
+      registration=await workers.register('/sw.js',{updateViaCache:'none'});
+      checkRelease();
+    }catch(_){}
+  }
+  window.addEventListener('online',()=>{if(!registration)registerWorker();else checkRelease()});
+  window.addEventListener('pageshow',checkRelease);
+  window.addEventListener('focus',checkRelease);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRelease()});
+  setInterval(()=>{if(!document.hidden)checkRelease()},30000);
+  if(document.readyState==='complete')registerWorker();else window.addEventListener('load',registerWorker,{once:true});
 }
 </script>
 <div hidden="" id="pwaInstallBanner" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;max-width:620px;margin:auto;background:#fff;border:2px solid #0b57c8;border-radius:16px;padding:14px;box-shadow:0 10px 35px rgba(0,0,0,.22)">
