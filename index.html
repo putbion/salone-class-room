@@ -4937,7 +4937,7 @@ async function refreshPlatform(){
   platformConfig=d;
   // Do not discard a saved login just because a network/database read temporarily returned no profile.
   if(d.profile){currentProfile=d.profile;currentAccess=d.access||null;}
-  else {currentAccess=null;currentProfile=null;}
+  else if(!token){currentAccess=null;currentProfile=null;} else {console.warn('Saved session was not recognized by the status response; preserving local account until explicit authentication verification.');}
   const accountState=JSON.stringify([currentProfile?.id,currentProfile?.full_name,currentProfile?.category,currentAccess]);
   if(window.__saloneLastAccountRender!==accountState){window.__saloneLastAccountRender=accountState;renderAccount();}
   const announcementBox=document.getElementById('platformAnnouncement'),announcementText=document.getElementById('platformAnnouncementText');
@@ -5115,7 +5115,7 @@ async function shareSaloneClassRoom(){
 
 if('serviceWorker' in navigator){
   const workers=navigator.serviceWorker;
-  const release='20261122-l1';
+  const release='20261122-n1';
   let registration, checking=false, reloading=false;
   function checkForUpdate(){
     if(!registration||!navigator.onLine||checking)return;
