@@ -50,6 +50,16 @@ exports.handler=async(event)=>{
    const r=await sf('/rest/v1/platform_settings?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({free_access_enabled:false,primary_free:false,jss_free:false,sss_free:false,teacher_free:false,university_free:false,free_access_until:new Date(Date.now()-1000).toISOString(),updated_at:new Date().toISOString()})});
    return r.ok&&(await r.json()).length?json(200,{ok:true}):json(500,{error:'Unable to end the free period.'});
   }
+  if(b.action==='set_monthly_price'){
+   if(access.role!=='owner')return json(403,{error:'Only the main administrator can change all subscription prices.'});
+   const amount=Number(b.amount);
+   if(!Number.isFinite(amount)||amount<=0||amount>1000000)return json(400,{error:'Enter a valid monthly price.'});
+   const row={price_primary:amount,price_jss:amount,price_sss:amount,price_teacher:amount,price_university:amount};
+   const r=await sf('/rest/v1/platform_settings?id=eq.1',{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({...row,updated_at:new Date().toISOString()})});
+   const saved=r.ok?(await r.json().catch(()=>[]))[0]:null;
+   if(!saved||!Object.keys(row).every(k=>Number(saved[k])===amount))return json(500,{error:'Price update could not be verified. Refresh the dashboard before retrying.'});
+   return json(200,{ok:true,amount});
+  }
   if(b.action==='save_settings'){
    const p=b.prices||{},row={id:1,free_access_enabled:!!b.free_access_enabled,free_access_start:b.free_access_start||null,free_access_until:b.free_access_until||null,orange_money_number:clean(b.orange_money_number,60),price_primary:+p.primary||0,price_jss:+p.jss||0,price_sss:+p.sss||0,price_teacher:+p.teacher||0,price_university:+p.university||0,ai_enabled:b.ai_enabled!==false,ai_model:clean(b.ai_model,80)||'openai/gpt-oss-20b',primary_free:!!b.primary_free,jss_free:!!b.jss_free,sss_free:!!b.sss_free,teacher_free:!!b.teacher_free,university_free:!!b.university_free,updated_at:new Date().toISOString()};
    const r=await sf('/rest/v1/platform_settings?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});return r.ok?json(200,{ok:true}):json(500,{error:'Unable to save settings.'});
