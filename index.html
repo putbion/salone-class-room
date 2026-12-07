@@ -1186,39 +1186,6 @@ input:focus,select:focus,textarea:focus{
   border-color:#c4ddeb;
 }
 
-.essay-review-fields{
-  margin-top:14px;
-}
-.essay-review-fields label{
-  display:block;
-  margin:12px 0 6px;
-  font-weight:700;
-  color:#2f4d61;
-}
-.essay-review-fields textarea{
-  width:100%;
-  box-sizing:border-box;
-  resize:vertical;
-}
-.essay-review-fields .btn{
-  margin-top:14px;
-}
-.essay-review-guide strong{
-  display:block;
-  margin-bottom:5px;
-  color:#18384d;
-}
-.essay-review-guide p{
-  margin:5px 0;
-}
-
-.waec-sl-note{
-  margin:7px 0 12px;
-  font-size:.86rem;
-  line-height:1.5;
-  color:#587083;
-}
-
 .university-focus-field{
   margin:12px 0;
 }
@@ -1833,7 +1800,6 @@ button,.btn,select,input[type="checkbox"],a[role="button"]{touch-action:manipula
 <li>SSS Assignment Learning Guide</li>
 <li>SSS Class Practice (SSS 1–2)</li>
 <li>WASSCE Practice</li>
-<li>WASSCE Essay Questions &amp; Answer Reviewer</li>
 <li>WASSCE Exam Success Guide</li>
 </ul>
 <p class="section-ribbon-description section-summary-under-welcome">Support for SSS students to understand difficult topics, practise class curriculum and WASSCE questions, and improve examination readiness.</p>
@@ -1891,30 +1857,6 @@ button,.btn,select,input[type="checkbox"],a[role="button"]{touch-action:manipula
 <button class="btn btn-sss-action" id="sssPracticeBtn" onclick="startPractice('sss')" type="button">Generate Questions</button>
 <div class="output" id="sssQuiz"></div>
 </article>
-<article class="card" id="wassceEssayCard"><span class="step">5</span><span class="tool-badge badge-sss">SSS • Essay Support</span><h3>WASSCE Essay Questions &amp; Answer Reviewer</h3><div class="essay-review-guide tool-use-guide">
-<strong>How to use this WASSCE reviewer</strong>
-<p>
-    Choose the WASSCE subject first. Then type or paste the essay, passage, source material or structured question content,
-    followed by the exact question and the answer written by the student.
-  </p>
-<p>
-    The reviewer will compare the source material, the question and the student's answer. It will identify what was answered
-    correctly, what is missing or inaccurate, and then provide a clearer suggested answer for learning and revision.
-  </p>
-</div><div class="essay-review-fields">
-<label for="wassceEssaySubject">WASSCE subject</label>
-<select id="wassceEssaySubject"><option value="">Select subject</option><option>Agricultural Science</option><option>Biology</option><option>Business Management</option><option>Chemistry</option><option>Christian Religious Studies</option><option>Civic Education</option><option>Commerce</option><option>Economics</option><option>English Language</option><option>Geography</option><option>Government</option><option>Health Science</option><option>History</option><option>Home Management</option><option>Islamic Studies</option><option>Literature-in-English</option><option>Mathematics</option><option>Physical Education</option><option>Physics</option><option>Principles of Cost Accounting</option><option>Technical Drawing</option><option>Visual Arts</option></select><p class="waec-sl-note">The subjects in this list are official WASSCE subjects for Sierra Leone candidates. This reviewer is intended for essay, theory, structured or extended-response questions.</p>
-<label for="essayPassageInput">Essay, passage or source material</label>
-<textarea id="essayPassageInput" placeholder="Type or paste the essay, passage, source material, case study or other information connected to the question" rows="10"></textarea>
-<label for="essayQuestionInput">Question</label>
-<textarea id="essayQuestionInput" placeholder="Type the exact WASSCE-style essay or structured question here" rows="5"></textarea>
-<label for="essayAnswerInput">Student's answer</label>
-<textarea id="essayAnswerInput" placeholder="Type or paste the student's answer here" rows="8"></textarea>
-<button class="btn btn-sss-action" id="reviewEssayAnswerBtn" type="button">
-    Click here to compare and get the correct answer
-  </button>
-<div aria-live="polite" class="teacher-result-note" id="essayReviewMessage"></div>
-</div><p class="guide">Paste your own draft to receive feedback on clarity, structure, grammar and missing ideas.</p><button class="btn btn-sss-action" onclick="demoResult('sssReview','writing feedback')">Click here for feedback on your writing</button><div class="output" id="sssReview"></div></article>
 <article class="card exam-guide-card" id="wassceExamGuideCard" style="grid-column: 1 / -1">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
   <div>
@@ -2338,8 +2280,10 @@ button,.btn,select,input[type="checkbox"],a[role="button"]{touch-action:manipula
 <article class="card">
 <h3>Dissertation Problem Guide</h3>
 <p class="guide">Which area are you having difficulty with? Select the chapter and the specific part. The guide should explain what belongs there, what your supervisor may expect, common mistakes and how to improve your own work.</p>
-<label>Chapter</label>
-<select id="dissertationChapter" onchange="updateDissertationTopics()">
+<label for="dissertationProblemTopic">Enter your topic</label>
+<input id="dissertationProblemTopic" placeholder="Enter your dissertation topic" maxlength="500" required/>
+<label for="dissertationChapter">Select chapter</label>
+<select required id="dissertationChapter" onchange="updateDissertationTopics()">
 <option value="">Select chapter</option>
 <option value="1">Chapter 1: Introduction</option>
 <option value="2">Chapter 2: Literature Review</option>
@@ -2347,15 +2291,13 @@ button,.btn,select,input[type="checkbox"],a[role="button"]{touch-action:manipula
 <option value="4">Chapter 4: Results/Findings and Discussion</option>
 <option value="5">Chapter 5: Summary, Conclusion and Recommendations</option>
 </select>
-<label>Area in which you need help</label>
-<select id="dissertationSubtopic">
+<label for="dissertationSubtopic">Area in which you need help</label>
+<select id="dissertationSubtopic" required>
 <option value="">Select the chapter first</option>
 </select>
-<label>Your topic</label>
-<input placeholder="Enter your dissertation topic"/>
-<label>Explain your difficulty</label>
-<textarea placeholder="Example: I do not understand how to write the statement of the problem..."></textarea>
-<button class="btn btn-blue" onclick="demoResult('chapter','dissertation guidance')">Click here for guidance</button>
+<label for="dissertationDifficulty">Explain your difficulty</label>
+<textarea id="dissertationDifficulty" maxlength="1200" rows="5" required placeholder="Example: I do not understand how to write the statement of the problem..."></textarea>
+<button class="btn btn-blue" onclick="generateDissertationProblemGuide()">Click here for guidance</button>
 <div class="output" id="chapter"></div>
 </article>
 <article class="card">
@@ -2821,6 +2763,14 @@ function updateDissertationTopics(){
     function toggleMenu(){document.getElementById('navLinks').classList.toggle('open')}
     document.querySelectorAll('.links a').forEach(a=>a.addEventListener('click',()=>document.getElementById('navLinks').classList.remove('open')));
     function switchTab(group,name,btn){document.querySelectorAll('[id^="'+group+'-"]').forEach(p=>p.classList.remove('active'));document.getElementById(group+'-'+name).classList.add('active');btn.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active')}
+    async function generateDissertationProblemGuide(){
+      const box=document.getElementById('chapter');
+      const fields=['dissertationProblemTopic','dissertationChapter','dissertationSubtopic','dissertationDifficulty'].map(id=>document.getElementById(id));
+      const messages=['Enter your dissertation topic.','Select a chapter.','Select the area in which you need help.','Explain your difficulty.'];
+      for(let i=0;i<fields.length;i++){if(!fields[i].value.trim()){flagRequired(fields[i],messages[i]);showOutput(box,messages[i]);return;}}
+      const [topic,chapter,area,difficulty]=fields;
+      await callLearning({level:'university',subject:'',topic:topic.value.trim(),task:'dissertation',context:['Dissertation topic: '+topic.value.trim(),'Chapter: '+chapter.options[chapter.selectedIndex].text,'Area needing help: '+area.value,'Specific difficulty: '+difficulty.value.trim()].join('\n'),tool_key:'university-dissertation-guidance'},box);
+    }
     async function demoResult(id,type){
       const box=document.getElementById(id),card=box.closest('article,.card,section')||document.body;
       const values=[...card.querySelectorAll('input,select,textarea')].map(el=>{const v=(el.value||'').trim();if(!v)return '';const label=el.id?card.querySelector('label[for="'+el.id+'"]')?.textContent:'';return (label||el.getAttribute('placeholder')||el.name||'Information')+': '+v}).filter(Boolean);
@@ -4509,11 +4459,6 @@ async function primaryAssignmentGuide(){const subject=primaryAssignmentSubject.v
 
 })();
 </script><script>
-(function(){
-  const btn=document.getElementById('reviewEssayAnswerBtn');if(!btn)return;
-  btn.addEventListener('click',async function(){const subject=(document.getElementById('wassceEssaySubject')?.value||'').trim(),passage=(document.getElementById('essayPassageInput')?.value||'').trim(),question=(document.getElementById('essayQuestionInput')?.value||'').trim(),answer=(document.getElementById('essayAnswerInput')?.value||'').trim(),msg=document.getElementById('essayReviewMessage');if(!subject||!question||!answer){msg.textContent='Please select the subject, type the question, and enter the student’s answer.';return}await callLearning({level:'sss',subject,topic:question,task:'review',context:'Source/passage: '+passage+'\nStudent answer: '+answer,tool_key:'wassce-answer-reviewer'},msg)});
-})();
-</script><script>
 async function findResearchTopics(){
   const box=document.getElementById('topics');
   const programme=(document.getElementById('topicProgramme')?.value||'').trim();
@@ -5127,7 +5072,7 @@ async function shareSaloneClassRoom(){
 
 if('serviceWorker' in navigator){
   const workers=navigator.serviceWorker;
-  const release='20261207-r1';
+  const release='20261207-s1';
   let registration, checking=false, reloading=false;
   function checkForUpdate(){
     if(!registration||!navigator.onLine||checking)return;

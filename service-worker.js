@@ -1,4 +1,4 @@
-const RELEASE='20261207-r1';
+const RELEASE='20261207-s1';
 const CACHE='salone-class-room-sync-release-'+RELEASE;
 const APP_SHELL=['/index.html','/offline.html'];
 self.addEventListener('install',event=>{
