@@ -12,6 +12,10 @@ function chatClock(now=new Date()){
 function correctOpeningGreeting(text,clock){
  return text.replace(/^(\s*(?:\*{1,2})?)(good morning|good afternoon|good evening|good night)(?=[\s,!:.?*]|$)/i,(all,prefix,phrase)=>prefix+(/good night/i.test(phrase)&&clock.late?'Good night':clock.greeting));
 }
+const cookieToken=event=>{const h=event.headers||{};return /(?:^|;\s*)__Host-scr_session=([a-f0-9]{64})(?:;|$)/.exec(h.cookie||h.Cookie||'')?.[1]||''};
+const bearerToken=event=>{const h=event.headers||{},a=h.authorization||h.Authorization||'';return a.startsWith('Bearer ')?a.slice(7):''};
+const sessionCookie=(token,age=31536000)=>'__Host-scr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
+const crossSite=event=>{const h=event.headers||{};return ['cross-site','same-site'].includes(h['sec-fetch-site'])||Boolean(h.origin&&h.origin!=='https://'+h.host)};
 const tokenHash=t=>crypto.createHash('sha256').update(t).digest('hex');
 const terms=q=>clean(q,180).toLowerCase().replace(/[^a-z0-9\s-]/g,' ').split(/\s+/).filter(x=>x.length>2&&!['explain','what','does','mean','teach','about','please','give','define','tell'].includes(x)).slice(0,5);
 exports.handler=async(event)=>{
@@ -23,8 +27,9 @@ exports.handler=async(event)=>{
  const sf=(p,o={})=>fetch(U+(p.startsWith('/')?p:'/'+p),{...o,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json',...(o.headers||{})}});const arr=async p=>{const r=await sf(p);if(!r.ok)throw new Error(await r.text());return r.json()};
  const loadSettings=async()=>{const [settings]=await arr('/rest/v1/platform_settings?id=eq.1&select=*');if(!settings)throw new Error('Missing platform settings');return settings};
  let s;try{s=await loadSettings()}catch(e){console.error('[learning-api][settings]',e.message);return json(503,{error:'Subscription settings are temporarily unavailable. Please try again.',code:'settings_unavailable'})}
- const auth=event.headers.authorization||event.headers.Authorization||'';
- const getProfile=async()=>{const t=auth.startsWith('Bearer ')?auth.slice(7):'';if(!t)return null;const ss=await arr('/rest/v1/user_sessions?token_hash=eq.'+encodeURIComponent(tokenHash(t))+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&select=profile_id&limit=1');if(!ss[0])return null;return(await arr('/rest/v1/user_profiles?id=eq.'+encodeURIComponent(ss[0].profile_id)+'&select=*&limit=1'))[0]||null};
+ if(crossSite(event))return json(403,{error:'Invalid request origin.'});
+ const auth=bearerToken(event)||cookieToken(event);
+ const getProfile=async()=>{const t=auth;if(!t)return null;const ss=await arr('/rest/v1/user_sessions?token_hash=eq.'+encodeURIComponent(tokenHash(t))+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&select=profile_id&limit=1');if(!ss[0])return null;return(await arr('/rest/v1/user_profiles?id=eq.'+encodeURIComponent(ss[0].profile_id)+'&select=*&limit=1'))[0]||null};
  let p;try{p=await getProfile()}catch(e){console.error('[learning-api] Session lookup unavailable:',e.message);return json(503,{error:'We could not verify your saved login right now. Please try again. Your account has not been removed.',code:'session_check_unavailable'})}
  const toolKey=clean(b.tool_key,100)||clean(b.task,100)||'learning-tool',clientDeviceId=clean(b.device_id,120),anonDeviceId='anon_'+fingerprint(event),deviceId=p?clientDeviceId:anonDeviceId;
  // Administrator sessions are separate from ordinary learner/teacher sessions.

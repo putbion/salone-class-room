@@ -3,6 +3,10 @@ const {profileAccess}=require('./_profile-access');
 const {json,enforceRate,bodyTooLarge}=require('./_security');
 const clean=(v,n=500)=>String(v??'').trim().slice(0,n);
 const tokenHash=t=>crypto.createHash('sha256').update(t).digest('hex');
+const cookieToken=event=>{const h=event.headers||{};return /(?:^|;\s*)__Host-scr_session=([a-f0-9]{64})(?:;|$)/.exec(h.cookie||h.Cookie||'')?.[1]||''};
+const bearerToken=event=>{const h=event.headers||{},a=h.authorization||h.Authorization||'';return a.startsWith('Bearer ')?a.slice(7):''};
+const sessionCookie=(token,age=31536000)=>'__Host-scr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
+const crossSite=event=>{const h=event.headers||{};return ['cross-site','same-site'].includes(h['sec-fetch-site'])||Boolean(h.origin&&h.origin!=='https://'+h.host)};
 const questionHash=t=>crypto.createHash('sha256').update(String(t||'').trim().toLowerCase()).digest('hex');
 const normalizeContact=v=>{const x=clean(v,180);if(x.includes('@'))return x.toLowerCase();return x.replace(/[\s()-]/g,'').replace(/^00/,'+');};
 const validContact=v=>v.includes('@')?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v):/^\+?\d{7,15}$/.test(v);
@@ -26,6 +30,7 @@ const subjectKey=v=>{
 const levelKey=v=>{const n=norm(v);if(n.includes('primary'))return'primary';if(n.includes('junior')||n==='jss')return'jss';if(n.includes('senior')||n==='sss')return'sss';return n};
 
 exports.handler=async(event)=>{
+ if(crossSite(event)&&event.httpMethod==='POST')return json(403,{error:'Invalid request origin.'});
  if(bodyTooLarge(event,32768))return json(413,{error:'Request is too large.'});
  const generalLimit=enforceRate(event,{name:'platform',limit:90,windowMs:60000});if(generalLimit)return generalLimit;
  const U=String(process.env.SUPABASE_URL||'').replace(/\/+$/,''),K=process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -34,14 +39,14 @@ exports.handler=async(event)=>{
  const arr=async p=>{const r=await sf(p);if(!r.ok)throw new Error(await r.text());return r.json()};
  const settings=async()=>{const rows=await arr('/rest/v1/platform_settings?id=eq.1&select=*');if(!rows[0])throw new Error('Platform payment settings are missing.');return rows[0]};
  const sessionProfile=async()=>{
-  const auth=event.headers.authorization||event.headers.Authorization||'',t=auth.startsWith('Bearer ')?auth.slice(7):'';if(!t)return null;
+  const t=bearerToken(event)||cookieToken(event);if(!t)return null;
   try{const ss=await arr('/rest/v1/user_sessions?token_hash=eq.'+encodeURIComponent(tokenHash(t))+'&expires_at=gt.'+encodeURIComponent(new Date().toISOString())+'&select=id,profile_id&limit=1');if(!ss[0])return null;const ps=await arr('/rest/v1/user_profiles?id=eq.'+encodeURIComponent(ss[0].profile_id)+'&select=*&limit=1');if(!ps[0])return null;await sf('/rest/v1/user_sessions?id=eq.'+encodeURIComponent(ss[0].id),{method:'PATCH',body:JSON.stringify({last_seen_at:new Date().toISOString()})}).catch(()=>{});return ps[0]}catch(e){console.error('[platform-api][session]',e.message);throw e}
  };
  const createSession=async(profileId,deviceId)=>{const token=crypto.randomBytes(32).toString('hex'),expires=new Date(Date.now()+730*86400000).toISOString();const row={profile_id:profileId,token_hash:tokenHash(token),device_id:clean(deviceId,120)||null,expires_at:expires,user_agent:clean(event.headers['user-agent'],300)||null};const r=await sf('/rest/v1/user_sessions',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});if(!r.ok)throw new Error(await r.text());return{token,expires_at:expires}};
  try{
   if(event.httpMethod==='GET'){
    const [s,p]=await Promise.all([settings(),sessionProfile()]);let a=null,announcementAvailable=true;try{const aa=await arr('/rest/v1/announcements?active=eq.true&select=message,active,created_at,starts_at,ends_at,target_category&order=created_at.desc&limit=100');const n=Date.now();a=aa.find(x=>(!x.starts_at||new Date(x.starts_at).getTime()<=n)&&(!x.ends_at||new Date(x.ends_at).getTime()>=n)&&(!x.target_category||x.target_category==='all'||x.target_category===p?.category))||null}catch(e){announcementAvailable=false;console.error('[platform-api][announcements]',e.message)}
-   return json(200,{free_access_enabled:!!s.free_access_enabled,free_access_start:s.free_access_start||null,free_access_until:s.free_access_until||null,orange_money_number:s.orange_money_number||'',prices:{primary:+s.price_primary||0,jss:+s.price_jss||0,sss:+s.price_sss||0,teacher:+s.price_teacher||0,university:+s.price_university||0},announcement:a,announcement_available:announcementAvailable,profile:p?{...p,password_hash:undefined,password_salt:undefined}:null,access:p?profileAccess(p,s):null});
+   return json(200,{free_access_enabled:!!s.free_access_enabled,free_access_start:s.free_access_start||null,free_access_until:s.free_access_until||null,orange_money_number:s.orange_money_number||'',prices:{primary:+s.price_primary||0,jss:+s.price_jss||0,sss:+s.price_sss||0,teacher:+s.price_teacher||0,university:+s.price_university||0},announcement:a,announcement_available:announcementAvailable,profile:p?{...p,password_hash:undefined,password_salt:undefined}:null,access:p?profileAccess(p,s):null},p?{'Set-Cookie':sessionCookie(bearerToken(event)||cookieToken(event))}:{});
   }
   if(event.httpMethod!=='POST')return json(405,{error:'Method not allowed.'});
   let b={};try{b=JSON.parse(event.body||'{}')}catch{return json(400,{error:'Invalid request.'})}
@@ -68,13 +73,13 @@ exports.handler=async(event)=>{
    const exists=await arr('/rest/v1/user_profiles?contact_normalized=eq.'+encodeURIComponent(contact)+'&select=id&limit=1');if(exists[0])return json(409,{error:'An account already exists for this phone number or email. Please use Login.'});
    const accessSettings=await settings();const registeredAt=new Date();row.free_access_source='trial';row.free_access_start=registeredAt.toISOString();row.free_access_end=new Date(registeredAt.getTime()+7*86400000).toISOString();const salt=crypto.randomBytes(16).toString('hex');row.password_salt=salt;row.password_hash=hashPassword(password,salt);if(contact.includes('@'))row.email=contact;else row.phone=contact;
    const r=await sf('/rest/v1/user_profiles',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});if(!r.ok){const detail=await r.text();console.error('[platform-api][register]',r.status,detail);return json(500,{error:'We could not create your account. Please try again.'})}
-   const p=(await r.json())[0],ses=await createSession(p.id,row.device_id);delete p.password_hash;delete p.password_salt;return json(200,{profile:p,session:ses,access:profileAccess(p,accessSettings)});
+   const p=(await r.json())[0],ses=await createSession(p.id,row.device_id);delete p.password_hash;delete p.password_salt;return json(200,{profile:p,session:ses,access:profileAccess(p,accessSettings)},{'Set-Cookie':sessionCookie(ses.token)});
   }
   if(b.action==='login'){
    const rl=enforceRate(event,{name:'login',limit:10,windowMs:15*60*1000});if(rl)return rl;
-   const contact=normalizeContact(b.contact),password=String(b.password||'');if(password.length>128)return json(401,{error:'Phone number/email or password is incorrect.'});const ps=await arr('/rest/v1/user_profiles?contact_normalized=eq.'+encodeURIComponent(contact)+'&select=*&limit=1'),p=ps[0];if(!p||!verifyPassword(password,p.password_salt,p.password_hash))return json(401,{error:'Phone number/email or password is incorrect.'});if((p.account_status||'active')!=='active')return json(403,{error:'This account is blocked. Please contact Salone Class Room support.'});const accessSettings=await settings();const t=new Date().toISOString();await sf('/rest/v1/user_profiles?id=eq.'+encodeURIComponent(p.id),{method:'PATCH',body:JSON.stringify({last_login_at:t,last_seen_at:t,device_id:clean(b.device_id,120)||p.device_id})});const ses=await createSession(p.id,b.device_id);delete p.password_hash;delete p.password_salt;return json(200,{profile:p,session:ses,access:profileAccess(p,accessSettings)});
+   const contact=normalizeContact(b.contact),password=String(b.password||'');if(password.length>128)return json(401,{error:'Phone number/email or password is incorrect.'});const ps=await arr('/rest/v1/user_profiles?contact_normalized=eq.'+encodeURIComponent(contact)+'&select=*&limit=1'),p=ps[0];if(!p||!verifyPassword(password,p.password_salt,p.password_hash))return json(401,{error:'Phone number/email or password is incorrect.'});if((p.account_status||'active')!=='active')return json(403,{error:'This account is blocked. Please contact Salone Class Room support.'});const accessSettings=await settings();const t=new Date().toISOString();await sf('/rest/v1/user_profiles?id=eq.'+encodeURIComponent(p.id),{method:'PATCH',body:JSON.stringify({last_login_at:t,last_seen_at:t,device_id:clean(b.device_id,120)||p.device_id})});const ses=await createSession(p.id,b.device_id);delete p.password_hash;delete p.password_salt;return json(200,{profile:p,session:ses,access:profileAccess(p,accessSettings)},{'Set-Cookie':sessionCookie(ses.token)});
   }
-  if(b.action==='logout'){const auth=event.headers.authorization||'',t=auth.startsWith('Bearer ')?auth.slice(7):'';if(t)await sf('/rest/v1/user_sessions?token_hash=eq.'+encodeURIComponent(tokenHash(t)),{method:'DELETE'}).catch(()=>{});return json(200,{ok:true})}
+  if(b.action==='logout'){for(const t of new Set([bearerToken(event),cookieToken(event)].filter(Boolean))){const r=await sf('/rest/v1/user_sessions?token_hash=eq.'+encodeURIComponent(tokenHash(t)),{method:'DELETE'});if(!r.ok)return json(503,{error:'Could not sign out. Please retry.'});}return json(200,{ok:true},{'Set-Cookie':sessionCookie('',0)})}
   if(b.action==='pwa_installed'){
    const p=await sessionProfile();if(!p)return json(401,{error:'Sign in required.'});
    const device=clean(b.device_id,120);if(!device)return json(400,{error:'Device identifier required.'});
