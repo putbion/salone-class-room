@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="scr-release" content="20261208-t1"/>
+<meta name="scr-release" content="20261208-u1"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="Salone Class Room provides structured text learning, exam practice, teacher lesson planning and research guidance for Sierra Leone." name="description"/>
 <meta content="#073b8c" name="theme-color"/>
@@ -1335,6 +1335,15 @@ select:disabled{background-color:#f3f6f9 !important;color:#7a8794 !important;opa
   .nav-in > div .btn{padding:7px 8px!important;font-size:.78rem;}
   .nav-in > div .mobile{font-size:.78rem;}
 }
+
+    .scr-quick-menu{margin:12px auto;max-width:680px;padding:10px;border:1px solid rgba(255,255,255,.35);border-radius:14px;background:#102e68;text-align:center;}
+    .scr-quick-menu-title{display:block;color:#fff;font-size:.9rem;font-weight:800;margin-bottom:8px;}
+    .scr-quick-menu-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;}
+    .scr-quick-menu-grid a{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:5px;min-height:46px;padding:7px 3px;border-radius:9px;background:#fff;color:#123b70!important;font-size:clamp(.8rem,3.5vw,1rem);font-weight:800;text-decoration:none;line-height:1.2;box-shadow:0 2px 5px #0003;}
+    .scr-quick-menu-grid a:nth-child(n+4){grid-column:span 3;}
+    .scr-quick-menu-grid a:nth-child(1){background:#e7f6ff;}.scr-quick-menu-grid a:nth-child(2){background:#dcfce7;color:#14532d!important;}.scr-quick-menu-grid a:nth-child(3){background:#dbeafe;}.scr-quick-menu-grid a:nth-child(4){background:#fff0c2;color:#694500!important;}.scr-quick-menu-grid a:nth-child(5){background:#ede9fe;color:#4c1d95!important;}
+    .scr-quick-menu-grid a:focus-visible{outline:3px solid #f8d261;outline-offset:2px;}
+    #student-sss{scroll-margin-top:100px;}
 </style>
 <link href="/manifest.webmanifest" rel="manifest"/>
 <meta content="#0b4f9c" name="theme-color"/>
@@ -1399,6 +1408,7 @@ button,.btn,select,input[type="checkbox"],a[role="button"]{touch-action:manipula
 <h1 class="stacked-welcome"><span class="welcome-line">Welcome</span><span class="to-line">to</span><span class="brand-line">Salone Class Room<span id="mainWelcomeName"></span></span></h1>
 <p class="brought-by">Brought to you by <strong>Pytbion Technologies Ltd</strong></p>
 <div style="margin:14px 0 10px;text-align:center"><button class="btn" id="shareSaloneBtn" onclick="shareSaloneClassRoom()" type="button" style="font-size:16px;padding:11px 18px;background:#000;color:#fff;border:2px solid #000;font-weight:700">📤 Click here to share Salone Class Room to others</button><div id="shareSaloneStatus" class="field-help" style="margin-top:6px" aria-live="polite"></div></div>
+<nav class="scr-quick-menu" aria-label="Quick access to learning sections"><span class="scr-quick-menu-title">Choose your section 👇</span><div class="scr-quick-menu-grid"><a href="#primary"><span aria-hidden="true">📘</span>Primary</a><a href="#students"><span aria-hidden="true">📗</span>JSS</a><a href="#student-sss"><span aria-hidden="true">📚</span>SSS</a><a href="#teachers"><span aria-hidden="true">👩‍🏫</span>Teachers</a><a href="#research"><span aria-hidden="true">🎓</span>University</a></div></nav>
 <div class="scroll-sections-prompt"><a href="#primary">Scroll down to see all the sections <span class="scroll-arrow">👇</span></a></div>
 <p class="welcome-tagline">Your classroom in your palm, laptop, or desktop.</p>
 <p class="welcome-lead">
@@ -5073,7 +5083,7 @@ async function shareSaloneClassRoom(){
 
 // Check the deployed HTML itself, independently of service worker activation.
 (function(){
- const release='20261208-t1';
+ const release='20261208-u1';
  let registration, checking=false, reloading=false;
  const workers=navigator.serviceWorker;
  async function checkRelease(){
