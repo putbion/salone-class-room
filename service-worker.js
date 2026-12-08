@@ -1,4 +1,4 @@
-const RELEASE='20261207-s1';
+const RELEASE='20261208-t1';
 const CACHE='salone-class-room-sync-release-'+RELEASE;
 const APP_SHELL=['/index.html','/offline.html'];
 self.addEventListener('install',event=>{
@@ -32,6 +32,7 @@ self.addEventListener('fetch',event=>{
  if(url.pathname==='/admin'||url.pathname.startsWith('/admin/')||url.pathname==='/admin.html'||url.pathname.startsWith('/.netlify/functions/')){
   event.respondWith(fetch(request,{cache:'no-store'}));return;
  }
+ if(isClassroom(url)&&url.searchParams.has('scr_release_check')){event.respondWith(fetch(request,{cache:'no-store'}));return;}
  const shell=isClassroom(url)&&request.mode==='navigate';
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);

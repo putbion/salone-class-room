@@ -4,6 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
+<meta name="scr-release" content="20261208-t1"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="Salone Class Room provides structured text learning, exam practice, teacher lesson planning and research guidance for Sierra Leone." name="description"/>
 <meta content="#073b8c" name="theme-color"/>
@@ -5070,40 +5071,38 @@ async function shareSaloneClassRoom(){
   }
 }
 
-if('serviceWorker' in navigator){
-  const workers=navigator.serviceWorker;
-  const release='20261207-s1';
-  let registration, checking=false, reloading=false;
-  function checkForUpdate(){
-    if(!registration||!navigator.onLine||checking)return;
-    checking=true;
-    registration.update().catch(()=>{}).finally(()=>{checking=false});
-  }
-  workers.addEventListener('message',event=>{
-    if(event.source!==workers.controller||event.data?.type!=='SCR_RELEASE')return;
-    if(event.data.release!==release&&!reloading&&navigator.onLine){
-      reloading=true;location.reload();
-    }
-  });
-  function checkRelease(){
-    checkForUpdate();
-    if(navigator.onLine)workers.controller?.postMessage({type:'SCR_CHECK_RELEASE'});
-  }
-  // Give the installing worker a chance to activate before the version check.
-  workers.addEventListener('controllerchange',()=>setTimeout(checkRelease,1000));
-  async function registerWorker(){
-    try{
-      registration=await workers.register('/sw.js',{updateViaCache:'none'});
-      checkRelease();
-    }catch(_){}
-  }
-  window.addEventListener('online',()=>{if(!registration)registerWorker();else checkRelease()});
-  window.addEventListener('pageshow',checkRelease);
-  window.addEventListener('focus',checkRelease);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRelease()});
-  setInterval(()=>{if(!document.hidden)checkRelease()},30000);
-  if(document.readyState==='complete')registerWorker();else window.addEventListener('load',registerWorker,{once:true});
-}
+// Check the deployed HTML itself, independently of service worker activation.
+(function(){
+ const release='20261208-t1';
+ let registration, checking=false, reloading=false;
+ const workers=navigator.serviceWorker;
+ async function checkRelease(){
+  if(checking||reloading||!navigator.onLine)return;
+  checking=true;
+  try{
+   if(registration)registration.update().catch(()=>{});
+   const response=await fetch('/index.html?scr_release_check='+Date.now(),{cache:'no-store'});
+   if(!response.ok)return;
+   const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+   const latest=doc.querySelector('meta[name="scr-release"]')?.content;
+   if(latest&&latest>release){
+    reloading=true;
+    const url=new URL(location.href);url.searchParams.set('scr_update',latest);
+    location.replace(url.href);
+   }
+  }catch(_){}finally{checking=false;}
+ }
+ if(workers){
+  workers.register('/sw.js',{updateViaCache:'none'}).then(r=>{registration=r;checkRelease()}).catch(()=>{});
+  workers.addEventListener('controllerchange',checkRelease);
+ }
+ window.addEventListener('online',checkRelease);
+ window.addEventListener('pageshow',checkRelease);
+ window.addEventListener('focus',checkRelease);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRelease()});
+ setInterval(()=>{if(!document.hidden)checkRelease()},15000);
+ checkRelease();
+})();
 </script>
 <div hidden="" id="pwaInstallBanner" style="position:fixed;left:12px;right:12px;bottom:14px;z-index:9999;max-width:620px;margin:auto;background:#fff;border:2px solid #0b57c8;border-radius:16px;padding:14px;box-shadow:0 10px 35px rgba(0,0,0,.22)">
 <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
