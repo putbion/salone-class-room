@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<meta name="scr-release" content="20261208-u1"/>
+<meta name="scr-release" content="20261208-v1"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <meta content="Salone Class Room provides structured text learning, exam practice, teacher lesson planning and research guidance for Sierra Leone." name="description"/>
 <meta content="#073b8c" name="theme-color"/>
@@ -4609,6 +4609,7 @@ const PLATFORM_API='/.netlify/functions/platform-api',LEARNING_API='/.netlify/fu
 function deviceId(){let x=localStorage.getItem('salone_device_id');if(!x){x='slc_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);localStorage.setItem('salone_device_id',x)}return x}
 function sessionToken(){return localStorage.getItem('salone_session_token')||sessionStorage.getItem('salone_session_token')||''}function saveSession(x){if(x?.token){localStorage.setItem('salone_account_seen','1');localStorage.setItem('salone_session_token',x.token);sessionStorage.removeItem('salone_session_token');if(x.expires_at)localStorage.setItem('salone_session_expires_at',x.expires_at)}}function clearSession(){sessionStorage.removeItem('salone_session_token');localStorage.removeItem('salone_session_token');localStorage.removeItem('salone_session_expires_at');currentProfile=null;currentAccess=null}
 function cat(c){return({primary:'Primary School Pupil',jss:'JSS Student',sss:'SSS Student',teacher:'Teacher',university:'University Student'})[c]||c}function money(v){return'Le '+Number(v||0).toLocaleString()}
+function chatIdentity(){return currentProfile?.id||sessionToken()}
 function authHeaders(){const t=sessionToken();return t?{'Authorization':'Bearer '+t}:{}}
 function showOutput(box,text){
   if(box.dataset.inlineRefresh === '1'){
@@ -4801,12 +4802,13 @@ function scrFollowups(k,level,send,answer,state){
 async function scrChat(k,level,btn){
  const get=x=>document.getElementById(k+x), field=get('Message'), topic=field.value.trim(), cls=get('Level').value, subject=(get('Subject')?.value||'').trim(), box=get('Status');
  if(!requireValue(get('Level'),'Choose your level.')||!requireValue(field,'Type a message.'))return;
- const owner=sessionToken();if(!owner&&!sessionStorage.getItem('salone_admin_token')){showOutput(box,'Please sign in to use this tool.');return;}
+ if(!currentProfile)await refreshPlatform();
+ const owner=chatIdentity();if(!owner&&!sessionStorage.getItem('salone_admin_token')){showOutput(box,'Please sign in to use this tool.');return;}
  const identity=owner||sessionStorage.getItem('salone_admin_token');let state=scrChats[k];if(!state||state.owner!==identity||state.cls!==cls||state.subject!==subject){scrResetChat(k);state=scrChats[k]={owner:identity,cls,subject,turns:[]};}
  if(state.busy)return;state.busy=true;btn.disabled=true;get('History').querySelectorAll('button').forEach(b=>b.disabled=true);showOutput(box,'Preparing your reply…');
  try{
  const d=await learningRequest({level,class_level:cls,subject,topic,task:level==='university'?'dissertation_chat':'school_chat',tool_key:k,chat_history:state.turns.slice(-6)});
- if(scrChats[k]!==state||identity!==(sessionToken()||sessionStorage.getItem('salone_admin_token')))return;
+ if(scrChats[k]!==state||identity!==(chatIdentity()||sessionStorage.getItem('salone_admin_token')))return;
  const answer=String(d.answer||'');if(!answer)throw Error('No reply');get('History').replaceChildren();scrBubble(k,level==='university'?'Dissertation Guide':'Salone Tutor',answer);scrFollowups(k,level,btn,answer,state);state.turns.push({student:topic,tutor:answer.slice(0,3500)});state.turns=state.turns.slice(-6);if(field.value.trim()===topic)field.value='';box.textContent='';
  }catch(e){if(scrChats[k]===state){box.textContent='';handleLearningError(e,box);}}finally{state.busy=false;btn.disabled=false;if(scrChats[k]===state)get('History').querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
@@ -4843,7 +4845,7 @@ async function addEducationalVisual(box,payload,token){if(!needsEducationalVisua
 async function callLearning(payload,box){const n=firstName(),msg=requestLoadingText(payload),previous=box.id?lastLearningAnswers[box.id]:'';showOutput(box,n?msg.replace('…',`, ${n}…`):msg);try{const requestPayload={...payload,...(previous?{previous_response:previous}:{})};const d=await learningRequest(requestPayload),answer=personalisedText(payload,d.answer||'No response was returned. Please try again.');renderLearningAnswer(box,answer,payload);await addEducationalVisual(box,payload,d.diagram_token)}catch(e){handleLearningError(e,box)}}
 function openAccountModal(){if(!currentProfile)showAccountTab('login');accountModal.classList.add('open');document.body.style.overflow='hidden';renderAccount()}function closeAccountModal(){accountModal.classList.remove('open');document.body.style.overflow=''}
 function showAccountTab(which){registerPane.hidden=which!=='register';loginPane.hidden=which!=='login';registerTabBtn.classList.toggle('active',which==='register');loginTabBtn.classList.toggle('active',which==='login')}
-function renderAccount(){for(const k of Object.keys(scrChats)){if(scrChats[k].owner!==(sessionToken()||sessionStorage.getItem('salone_admin_token')))scrResetChat(k);}updatePersonalisedWelcomes();const signed=!!currentProfile;accountSignedOut.hidden=signed;accountSignedIn.hidden=!signed;if(signed){acctName.textContent=currentProfile.full_name;acctCategory.textContent=cat(currentProfile.category);acctAccess.textContent=currentAccess?.status||'Checking';acctExpiry.textContent=currentAccess?.paid_until?'Paid access until '+formatAccessTime(currentAccess.paid_until):currentAccess?.free_until?'Free access until '+formatAccessTime(currentAccess.free_until):currentAccess?.starts_at?'Access starts on '+formatAccessTime(currentAccess.starts_at):''}accountBtn.textContent=signed?'My Account':'Login';loadLearningProgress().catch(()=>{});if(typeof checkWelcomeBack==='function')checkWelcomeBack();setTimeout(()=>{if(typeof updateInstallAppUI==='function')updateInstallAppUI();if(typeof reportPwaInstall==='function')reportPwaInstall().catch(()=>{})},0)}
+function renderAccount(){for(const k of Object.keys(scrChats)){if(scrChats[k].owner!==(chatIdentity()||sessionStorage.getItem('salone_admin_token')))scrResetChat(k);}updatePersonalisedWelcomes();const signed=!!currentProfile;accountSignedOut.hidden=signed;accountSignedIn.hidden=!signed;if(signed){acctName.textContent=currentProfile.full_name;acctCategory.textContent=cat(currentProfile.category);acctAccess.textContent=currentAccess?.status||'Checking';acctExpiry.textContent=currentAccess?.paid_until?'Paid access until '+formatAccessTime(currentAccess.paid_until):currentAccess?.free_until?'Free access until '+formatAccessTime(currentAccess.free_until):currentAccess?.starts_at?'Access starts on '+formatAccessTime(currentAccess.starts_at):''}accountBtn.textContent=signed?'My Account':'Login';loadLearningProgress().catch(()=>{});if(typeof checkWelcomeBack==='function')checkWelcomeBack();setTimeout(()=>{if(typeof updateInstallAppUI==='function')updateInstallAppUI();if(typeof reportPwaInstall==='function')reportPwaInstall().catch(()=>{})},0)}
 function validContact(v){return v.includes('@')?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v):/^\+?[0-9\s()-]{7,20}$/.test(v)}
 let registrationSubmitting=false;
 async function submitPlatformRegistration(){if(registrationSubmitting)return;['errFullName','errContact','errPassword','errCategory','errTown'].forEach(i=>document.getElementById(i).textContent='');const d={full_name:regFullName.value.trim(),contact:regContact.value.trim(),password:regPassword.value,category:regCategory.value,town:regTown.value.trim()};let ok=true;if(d.full_name.length<3){errFullName.textContent='Please type your full name.';flagRequired(regFullName,'Please type your full name.');ok=false}else if(!validContact(d.contact)){errContact.textContent='Type a valid phone number or email.';flagRequired(regContact,'Please type a valid phone number or email.');ok=false}else if(d.password.length<6){errPassword.textContent='Use at least 6 characters.';flagRequired(regPassword,'Please use at least 6 characters.');ok=false}else if(!d.category){errCategory.textContent='Please select your category.';flagRequired(regCategory,'Please select your category.');ok=false}else if(d.town.length<2){errTown.textContent='Please type your town or city.';flagRequired(regTown,'Please type your town or city.');ok=false}if(!ok)return;registrationSubmitting=true;registrationStatus.textContent='Creating your account…';registrationStatus.classList.add('show');try{const j=await platformPost({action:'register',device_id:deviceId(),...d},45000);saveSession(j.session);currentProfile=j.profile;currentAccess=j.access;registrationStatus.textContent='Account created successfully.';renderAccount();setTimeout(()=>{closeAccountModal();updateInstallAppUI()},500)}catch(e){registrationStatus.textContent=e.message}finally{registrationSubmitting=false}}
@@ -4887,7 +4889,7 @@ async function submitLogin(){
     }
   }finally{loginSubmitting=false;}
 }
-async function logoutPlatform(){try{await fetch(PLATFORM_API,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({action:'logout'})})}catch{}clearSession();renderAccount();showAccountTab('login')}
+async function logoutPlatform(){try{await platformPost({action:'logout'});clearSession();renderAccount();showAccountTab('login')}catch(e){alert('Sign out could not be completed. Please reconnect and retry.')}}
 setInterval(()=>{if(!document.hidden)refreshPlatform()},12000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlatform()});window.addEventListener('focus',()=>{if(!document.hidden)refreshPlatform()});window.addEventListener('online',refreshPlatform);
 function renderPaymentAmount(category){const amount=money(Number(platformConfig?.prices?.[category])||20);paymentMoneyNumber.textContent=String(platformConfig?.orange_money_number||'').trim()||'076385572';paymentIntroAmount.textContent=amount;paymentAmount.textContent=amount}function openPaymentModal(p){if(!p){openAccountModal();showAccountTab('login');return}renderPaymentAmount(p.category);paymentModal.classList.add('open');document.body.style.overflow='hidden'}function closePaymentModal(){paymentModal.classList.remove('open');document.body.style.overflow=''}
 let platformRefreshInFlight=false;
@@ -4929,7 +4931,7 @@ async function refreshPlatform(){
   try{const r=await fetch('/.netlify/functions/support-message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Unable to send your message.');status.textContent='Your message has been sent to Salone Class Room support.';form.reset()}catch(err){status.textContent=err.message||'Unable to send your message right now.'}finally{btn.disabled=false}
  });
 })();
-async function sendPresenceHeartbeat(){if(!sessionToken()||document.visibilityState!=='visible')return;try{await fetch(PLATFORM_API,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({action:'heartbeat',current_tool:'Salone Class Room'})})}catch{}}
+async function sendPresenceHeartbeat(){if((!sessionToken()&&!currentProfile)||document.visibilityState!=='visible')return;try{await fetch(PLATFORM_API,{method:'POST',headers:{'Content-Type':'application/json',...authHeaders()},body:JSON.stringify({action:'heartbeat',current_tool:'Salone Class Room'})})}catch{}}
 setInterval(sendPresenceHeartbeat,120000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sendPresenceHeartbeat()});
 window.addEventListener('focus',sendPresenceHeartbeat);
@@ -5083,7 +5085,7 @@ async function shareSaloneClassRoom(){
 
 // Check the deployed HTML itself, independently of service worker activation.
 (function(){
- const release='20261208-u1';
+ const release='20261208-v1';
  let registration, checking=false, reloading=false;
  const workers=navigator.serviceWorker;
  async function checkRelease(){
